@@ -10,7 +10,7 @@ mode: paper
 # Underlyings to trade (supported: NIFTY, BANKNIFTY, FINNIFTY, MIDCPNIFTY, SENSEX)
 underlyings:
   - NIFTY
-  - BANKNIFTY
+  # BANKNIFTY dropped 2026-11-30: no weekly expiry since SEBI's one-weekly-index rule, so max_days_to_expiry 6 finds no contract
   - SENSEX
 
 # Session posture configuration
