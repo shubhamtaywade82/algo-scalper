@@ -9,6 +9,18 @@ RSpec.describe TradingSystem::Daemon do
 
     before do
       allow(Notifications::TelegramNotifier.instance).to receive(:notify_error)
+      allow(supervisor).to receive(:running?).and_return(true)
+    end
+
+    it 'only watches the market feed before full services have started (market closed at boot)' do
+      allow(supervisor).to receive_messages(running?: false, health_check: { market_feed: false, strategy_manager: false, pnl_updater: false })
+      allow(supervisor).to receive(:restart_service)
+
+      daemon.send(:check_service_health!)
+
+      expect(supervisor).to have_received(:restart_service).with(:market_feed).once
+      expect(supervisor).not_to have_received(:restart_service).with(:strategy_manager)
+      expect(supervisor).not_to have_received(:restart_service).with(:pnl_updater)
     end
 
     it 'restarts and alerts for each unhealthy service' do
