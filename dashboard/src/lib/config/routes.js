@@ -35,6 +35,7 @@ export const ROUTES = {
   REPLAY: '/replay',
 
   // System
+  AGENT: '/agent',
   LOGS: '/logs',
   ALERTS: '/alerts',
   SCHEDULER: '/scheduler',
@@ -95,6 +96,7 @@ export const navigationConfig = [
   {
     section: NAV_SECTIONS.SYSTEM,
     items: [
+      { id: 'agent', label: 'Execution Agent', href: ROUTES.AGENT, icon: 'agent' },
       { id: 'settings', label: 'Settings', href: ROUTES.SETTINGS, icon: 'settings' }
     ],
   },

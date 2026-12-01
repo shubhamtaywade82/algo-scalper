@@ -11,7 +11,7 @@ module Api
       render json: {
         mode: AlgoConfig.mode,
         balance: safe_wallet_snapshot,
-        today: PositionTracker.paper_trading_stats_with_pct,
+        today: today_stats,
         indices: formatted_indices,
         subscribed_indices: subscribed_indices_payload,
         engine_diagnostics: build_engine_diagnostics,
@@ -29,6 +29,11 @@ module Api
     end
 
     private
+
+    # Trades executed by options-trading-agent never create PositionTracker rows, so fold them in.
+    def today_stats
+      Positions::AgentSource.merge_stats(PositionTracker.paper_trading_stats_with_pct, Time.zone.today)
+    end
 
     def dashboard_config_payload
       {

@@ -325,7 +325,7 @@ describe('loadConfig posture and YAML loading', () => {
 
   it('loads paper YAML configuration and applies scout posture, 10L capital, and daily risk brakes', () => {
     const config = loadConfig(BASE, 'config.paper.yml');
-    assert.deepEqual(config.underlyings.map((u) => u.symbol), ['NIFTY', 'BANKNIFTY', 'SENSEX']);
+    assert.deepEqual(config.underlyings.map((u) => u.symbol), ['NIFTY', 'SENSEX']);
     assert.equal(config.session.initialPosture, 'scout');
     assert.equal(config.capital.inr, 1_000_000);
     assert.equal(config.capital.maxRiskPerTradePct, 2.0);
