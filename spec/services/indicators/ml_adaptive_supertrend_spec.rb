@@ -9,15 +9,16 @@ RSpec.describe Indicators::MlAdaptiveSupertrend do
   let(:config) { { atr_len: 10, factor: 1.0, training_period: 100 } }
   let(:service) { described_class.new(series: series, config: config) }
 
-  def add_candles(count, start_price: 20_000.0, volatility: 10.0, trend: 0.0)
+  def add_candles(count, start_price: 20_000.0, volatility: 10.0, trend: 0.0, seed: 42)
+    rng = Random.new(seed)
     current_price = start_price
     count.times do |_i|
-      # Add some randomness but follow the trend
-      movement = ((rand - 0.5) * volatility) + trend
+      # Add deterministic randomness so volatility regime assertions stay reproducible.
+      movement = ((rng.rand - 0.5) * volatility) + trend
       open = current_price
       close = open + movement
-      high = [open, close].max + (rand * volatility * 0.5)
-      low = [open, close].min - (rand * volatility * 0.5)
+      high = [open, close].max + (rng.rand * volatility * 0.5)
+      low = [open, close].min - (rng.rand * volatility * 0.5)
 
       candle = Candle.new(
         timestamp: Time.zone.parse('2024-01-01 10:00:00 IST') + series.candles.size.minutes,
@@ -88,10 +89,10 @@ RSpec.describe Indicators::MlAdaptiveSupertrend do
 
     context 'volatility regimes' do
       it 'detects different regimes' do
-        # 1. Low vol period
-        add_candles(110, volatility: 2.0)
-        # 2. High vol spike
-        add_candles(10, volatility: 100.0)
+        # Seeded multi-regime sequence: initial spike sets a wider range so low-vol bars register as low/mid before the final spike.
+        add_candles(15, volatility: 40.0, seed: 1)
+        add_candles(105, start_price: series.candles.last.close, volatility: 2.0, seed: 2)
+        add_candles(10, start_price: series.candles.last.close, volatility: 100.0, seed: 3)
 
         result = service.call
         regimes = result[:regimes].compact

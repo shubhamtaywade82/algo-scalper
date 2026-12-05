@@ -8,7 +8,7 @@ module Api
 
     def index
       scope = PositionTracker.includes(:instrument)
-                             .order(created_at: :desc)
+                             .order(created_at: :desc, id: :desc)
                              .limit(10)
 
       orders = scope.map do |tracker|
@@ -31,7 +31,10 @@ module Api
         }
       end
 
-      orders = (orders + Positions::AgentSource.recent_orders(10)).sort_by { |order| order[:created_at] }.last(10).reverse
+      orders = (orders + Positions::AgentSource.recent_orders(10))
+               .sort_by { |order| [order[:created_at].to_s, order[:id].to_i] }
+               .last(10)
+               .reverse
 
       render json: { success: true, orders: orders }
     end

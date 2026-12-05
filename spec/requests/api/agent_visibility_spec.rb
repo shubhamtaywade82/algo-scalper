@@ -81,12 +81,21 @@ RSpec.describe 'Agent visibility on the dashboard API' do
   end
 
   describe 'GET /api/orders with agent positions' do
-    let(:open_row) { closed_row.dup.tap { |r| r.position_id = 'P9'; r.status = 'OPEN'; r.closed_at = nil; r.opened_at = Time.zone.parse('2026-12-01 11:40') } }
+    let(:open_row) do
+      closed_row.dup.tap do |r|
+        r.position_id = 'P9'
+        r.status = 'OPEN'
+        r.closed_at = nil
+        r.opened_at = Time.zone.parse('2026-12-01 11:40')
+      end
+    end
 
     before do
-      allow(AgentPosition).to receive(:entry_details).and_return(details)
-      allow(AgentPosition).to receive(:open_now).and_return(instance_double(ActiveRecord::Relation, order: [open_row]))
-      allow(AgentPosition).to receive(:closed_on).and_return(instance_double(ActiveRecord::Relation, order: [closed_row]))
+      allow(AgentPosition).to receive_messages(
+        entry_details: details,
+        open_now: instance_double(ActiveRecord::Relation, order: [open_row]),
+        closed_on: instance_double(ActiveRecord::Relation, order: [closed_row])
+      )
     end
 
     it 'includes agent orders, newest first' do
