@@ -66,6 +66,33 @@ function Underlyings(props) {
   )
 }
 
+function Today(props) {
+  const t = () => props.today
+  const dropped = () => (t().intents || []).filter((i) => i.outcome !== 'accepted')
+  return (
+    <div class="mb-2 text-[10px] tabular-nums">
+      <div class="text-[9px] uppercase tracking-wider text-[#5A6C8C] mb-1">Today</div>
+      <div class="flex justify-between text-[#8CA0BF]">
+        <span>{t().trades} trades · <span class="text-[#19E3B1]">{t().winners}W</span> <span class="text-[#FF4D6D]">{t().losers}L</span></span>
+        <span class={`font-bold ${pnlTone(t().realized_inr)}`}>{inr(t().realized_inr)}</span>
+      </div>
+      <Show when={t().wallet}>
+        <div class="flex justify-between text-[#5A6C8C]"><span>Paper wallet</span><span>₹{Math.round(t().wallet.balance_inr).toLocaleString('en-IN')}</span></div>
+      </Show>
+      <For each={t().closed_trades}>{(c) => (
+        <div class="flex justify-between gap-2 text-[#8CA0BF]" title={c.exit_reason}>
+          <span class="text-[#5A6C8C]">{time(c.exited_at)}</span>
+          <span class="truncate">{c.symbol} <span class="text-[#5A6C8C]">{c.exit_reason}</span></span>
+          <span class={`font-bold ${pnlTone(c.pnl)}`}>{inr(c.pnl)}</span>
+        </div>
+      )}</For>
+      <Show when={dropped().length}>
+        <div class="mt-1 text-[#5A6C8C]">Signals turned away: {dropped().map((i) => `${i.code || i.outcome} ×${i.count}`).join(' · ')}</div>
+      </Show>
+    </div>
+  )
+}
+
 function Intents(props) {
   return (
     <div>
@@ -102,6 +129,7 @@ export default function AgentCard(props) {
           </Show>
           <Underlyings items={props.status.snapshot.underlyings} />
         </Show>
+        <Show when={props.status.today}><Today today={props.status.today} /></Show>
         <Intents items={intents()} />
       </Show>
     </section>

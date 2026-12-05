@@ -31,6 +31,8 @@ module Api
         }
       end
 
+      orders = (orders + Positions::AgentSource.recent_orders(10)).sort_by { |order| order[:created_at] }.last(10).reverse
+
       render json: { success: true, orders: orders }
     end
   end

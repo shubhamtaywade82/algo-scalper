@@ -192,8 +192,12 @@ module TradingSystem
     def check_service_health!
       return unless @supervisor
 
+      # Before market open only the feed is started; the rest are stopped on purpose, not unhealthy.
+      # Restarting them here would boot the whole stack pre-market behind the open poller's back.
+      full_services_running = @supervisor.running?
       @supervisor.health_check.each do |name, healthy|
         next if healthy
+        next unless full_services_running || name.to_sym == :market_feed
 
         Rails.logger.error("[TradingDaemon] Service #{name} reported unhealthy - restarting")
         Notifications::TelegramNotifier.instance.notify_error(

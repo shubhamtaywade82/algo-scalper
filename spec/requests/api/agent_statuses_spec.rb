@@ -8,6 +8,23 @@ RSpec.describe 'Api::AgentStatuses' do
         .merge('updated_at' => 2.seconds.ago.iso8601(3))
   end
 
+  before do
+    allow(Positions::AgentSource).to receive_messages(closed_positions: [], open_positions: [], wallet: nil)
+  end
+
+  it 'summarises todays intents by outcome and code' do
+    allow(TradeIntents::AgentSnapshot).to receive(:read).and_return(snapshot)
+    2.times do
+      TradeIntent.create!(intent_id: SecureRandom.uuid, mode: 'paper', underlying: 'NIFTY', direction: 'BEARISH',
+                          source_strategy: 'signal-engine', confidence: 0.5, payload: {}, expires_at: 1.minute.from_now,
+                          outcome: 'dropped', outcome_code: 'COOLDOWN_ACTIVE')
+    end
+
+    get '/api/agent/status'
+
+    expect(response.parsed_body.dig('today', 'intents')).to eq([{ 'outcome' => 'dropped', 'code' => 'COOLDOWN_ACTIVE', 'count' => 2 }])
+  end
+
   it 'reports the agent online with its snapshot and recent intent outcomes' do
     allow(TradeIntents::AgentSnapshot).to receive(:read).and_return(snapshot)
     TradeIntent.create!(intent_id: SecureRandom.uuid, mode: 'paper', underlying: 'NIFTY', direction: 'BEARISH',

@@ -37,6 +37,7 @@ const Scheduler = lazy(() => import('./views/Scheduler'))
 const Logs = lazy(() => import('./views/Logs'))
 const Portfolio = lazy(() => import('./views/Portfolio'))
 const System = lazy(() => import('./views/System'))
+const Agent = lazy(() => import('./views/Agent'))
 const StrategiesHub = lazy(() => import('./views/StrategiesHub'))
 
 function AppShell(props) {
@@ -143,6 +144,7 @@ export default function App() {
         <Route path="/market-mood" component={MarketBrief} />
         <Route path="/ai" component={AiAssistant} />
         <Route path="/market-brief" component={() => <Navigate href="/market-mood" />} />
+        <Route path="/agent" component={Agent} />
         <Route path="/system" component={System} />
         <Route path="/settings" component={() => <System defaultTab="settings" />} />
         <Route path="/scheduler" component={() => <System defaultTab="scheduler" />} />

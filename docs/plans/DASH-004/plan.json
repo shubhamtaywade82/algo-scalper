@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "featureId": "DASH-004",
+  "title": "Agent trades in closed-trade filters and recent orders",
+  "tasks": [
+    {
+      "id": "TASK-001", "title": "Option type and side filters for agent closed rows",
+      "description": "Carry optionType into agent rows and apply option_type and side params to them",
+      "acceptanceCriteria": ["ACC-001", "ACC-002"],
+      "likelyFiles": ["app/services/positions/agent_source.rb", "app/controllers/api/positions_controller.rb"],
+      "estimatedScope": "s", "risk": "low", "dependencies": [],
+      "verification": { "command": ["bundle", "exec", "rspec", "spec/requests/api/agent_visibility_spec.rb"], "expectedStatus": "passed" }
+    },
+    {
+      "id": "TASK-002", "title": "Agent positions in recent orders",
+      "description": "AgentSource.recent_orders merged into OrdersController, newest first, capped at 10",
+      "acceptanceCriteria": ["ACC-003"],
+      "likelyFiles": ["app/services/positions/agent_source.rb", "app/controllers/api/orders_controller.rb"],
+      "estimatedScope": "s", "risk": "low", "dependencies": ["TASK-001"],
+      "verification": { "command": ["bundle", "exec", "rspec", "spec/requests/api/agent_visibility_spec.rb"], "expectedStatus": "passed" }
+    }
+  ],
+  "edges": [{ "from": "TASK-001", "to": "TASK-002", "reason": "shares AgentSource" }],
+  "verticalSlices": [["TASK-001", "TASK-002"]]
+}

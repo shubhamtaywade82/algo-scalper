@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "featureId": "AGENT-001",
+  "title": "Dedicated Execution Agent Visibility Page",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Register /agent route, sidebar link, and Agent view stub with health/KPI tests",
+      "description": "Add ROUTES.AGENT, Sidebar nav item/icon, /agent route in App.jsx, stub Agent.jsx, and tests for route/nav/health/KPIs.",
+      "acceptanceCriteria": ["ACC-001", "ACC-002"],
+      "likelyFiles": [
+        "dashboard/src/lib/config/routes.js",
+        "dashboard/src/components/layout/Sidebar.jsx",
+        "dashboard/src/App.jsx",
+        "dashboard/src/views/Agent.jsx",
+        "dashboard/src/views/Agent.test.jsx"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "dependencies": [],
+      "verification": {
+        "command": ["npm", "--prefix", "dashboard", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Implement full Agent page trades, underlyings, and intent visibility panels",
+      "description": "Implement per-underlying FSM cards, open positions, today closed trades, intent breakdown pills, and recent intents table in Agent.jsx with full tests.",
+      "acceptanceCriteria": ["ACC-002", "ACC-003", "ACC-004"],
+      "likelyFiles": [
+        "dashboard/src/views/Agent.jsx",
+        "dashboard/src/views/Agent.test.jsx"
+      ],
+      "estimatedScope": "m",
+      "risk": "low",
+      "dependencies": ["TASK-001"],
+      "verification": {
+        "command": ["npm", "--prefix", "dashboard", "test"],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [
+    { "from": "TASK-001", "to": "TASK-002", "reason": "Full Agent view panels extend the registered /agent route and base layout" }
+  ],
+  "verticalSlices": [
+    ["TASK-001", "TASK-002"]
+  ]
+}
