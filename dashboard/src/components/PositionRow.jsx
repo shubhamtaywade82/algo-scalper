@@ -41,6 +41,11 @@ export default function PositionRow(props) {
         <div class="flex flex-col">
           <div class="flex items-center gap-2">
             <span class="text-sm font-black text-gray-100 uppercase tracking-tight">{pos()?.symbol}</span>
+            <Show when={pos()?.source === 'agent'}>
+              <span class="text-[8px] font-black uppercase px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20">
+                AGENT
+              </span>
+            </Show>
             <Show when={pos()?.paper}>
               <span class="text-[8px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">
                 PAPER
@@ -119,7 +124,7 @@ export default function PositionRow(props) {
         </div>
       </TableCell>
       <TableCell class="px-4 py-4 text-center align-middle">
-        <Show when={typeof props.onClose === 'function'}>
+        <Show when={typeof props.onClose === 'function' && pos()?.source !== 'agent'}>
           <button
             type="button"
             class="text-[10px] font-black uppercase tracking-widest px-3 py-2 rounded-xl border border-rose-500/30 text-rose-300 bg-rose-500/10 hover:bg-rose-500/25 hover:border-rose-500/50 shadow-[0_0_10px_rgba(239,68,68,0.05)] hover:shadow-[0_0_15px_rgba(239,68,68,0.2)] transition-all cursor-pointer disabled:opacity-40 disabled:pointer-events-none"

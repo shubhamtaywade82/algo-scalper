@@ -97,7 +97,7 @@ export function usePositions() {
   function markFresh() {
     setLastMessageAt(new Date().toISOString())
     setIsStale(false)
-    stopBackfill()
+    startBackfill()
     scheduleStaleCheck()
   }
 

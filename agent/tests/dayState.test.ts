@@ -46,6 +46,19 @@ describe('restoreDayBook', () => {
     assert.match(book.snapshot().killSwitchReason ?? '', /daily loss/);
   });
 
+  it('does not restore a kill switch whose only cause was an unconfirmed exit, since startup reconciliation resolves it', () => {
+    const book = new DayBook(Date.parse(T('12:40')), 0);
+    const reason = 'SENSEX: exit unconfirmed (Emx2wfe6p3): paper venue could not record the exit';
+    restoreDayBook(book, [line(T('12:39'), 'book_kill_switch', { reason })], SESSION_DAY);
+    assert.equal(book.snapshot().killSwitchReason, undefined);
+  });
+
+  it('still restores a kill switch from any other halt, such as an unconfirmed entry', () => {
+    const book = new DayBook(Date.parse(T('12:40')), 0);
+    restoreDayBook(book, [line(T('12:39'), 'book_kill_switch', { reason: 'NIFTY: entry unconfirmed' })], SESSION_DAY);
+    assert.equal(book.snapshot().killSwitchReason, 'NIFTY: entry unconfirmed');
+  });
+
   it('ignores journal lines from other IST days', () => {
     const book = new DayBook(Date.parse(T('09:20')), 0);
     const journal = [

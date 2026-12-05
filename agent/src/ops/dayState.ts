@@ -30,6 +30,9 @@ interface PendingIntent {
 /** Fallback when an older journal line carries no segment. Matches `roundTripChargesInr`'s own default, which is the higher rate. */
 const DEFAULT_SEGMENT = 'NSE_FNO';
 
+/** Matches the book kill switch reason `onHalt` writes for an EXIT_UNCONFIRMED halt: `<UNDERLYING>: exit unconfirmed (...`. */
+const EXIT_UNCONFIRMED_HALT = /^[A-Z]+: exit unconfirmed \(/;
+
 function isPositiveFinite(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0;
 }
@@ -147,7 +150,11 @@ export function restoreDayBook(book: DayBook, journalLines: readonly string[], d
         }
         break;
       case 'book_kill_switch':
-        book.activateKillSwitch(typeof event.reason === 'string' ? event.reason : 'restored breach');
+        // Startup refuses unless it can adopt or flatten every broker position (ADR-006), so an exit whose outcome
+        // was unknown is resolved by the time this runs. Restoring it would block the rest of the day for nothing.
+        if (typeof event.reason !== 'string' || !EXIT_UNCONFIRMED_HALT.test(event.reason)) {
+          book.activateKillSwitch(typeof event.reason === 'string' ? event.reason : 'restored breach');
+        }
         applied += 1;
         break;
       case 'daily_loss_breach':

@@ -334,6 +334,7 @@ export default function ClosedTrades(props) {
                     >
                       <TableCell class="px-6 py-4">
                         <span class="text-xs font-bold text-gray-300 uppercase tracking-tight group-hover:text-white transition-colors">{pos.symbol}</span>
+                        <Show when={pos.source === 'agent'}><span class="ml-1.5 text-[8px] font-black uppercase px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20">AGENT</span></Show>
                       </TableCell>
                       <TableCell class="px-4 py-4 text-center">
                         <Badge
