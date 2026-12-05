@@ -139,6 +139,6 @@ group :development do
   gem 'ruby-lsp-rspec', require: false
 end
 
-gem "actionmcp", "~> 0.203"
+gem "actionmcp", "~> 0.204"
 
 gem "rails-ai-context", ">= 5.35.0", group: :development
