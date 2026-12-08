@@ -33,6 +33,13 @@ const DEFAULT_SEGMENT = 'NSE_FNO';
 /** Matches the book kill switch reason `onHalt` writes for an EXIT_UNCONFIRMED halt: `<UNDERLYING>: exit unconfirmed (...`. */
 const EXIT_UNCONFIRMED_HALT = /^[A-Z]+: exit unconfirmed \(/;
 
+/** A halt whose cause was this run losing the trading lease: the run that took over owns that state, not this journal. */
+const LEASE_LOST_HALT = /trading lease/;
+
+function isResolvedAtStartup(reason: string): boolean {
+  return EXIT_UNCONFIRMED_HALT.test(reason) || LEASE_LOST_HALT.test(reason);
+}
+
 function isPositiveFinite(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0;
 }
@@ -152,7 +159,9 @@ export function restoreDayBook(book: DayBook, journalLines: readonly string[], d
       case 'book_kill_switch':
         // Startup refuses unless it can adopt or flatten every broker position (ADR-006), so an exit whose outcome
         // was unknown is resolved by the time this runs. Restoring it would block the rest of the day for nothing.
-        if (typeof event.reason !== 'string' || !EXIT_UNCONFIRMED_HALT.test(event.reason)) {
+        // A halt from a lost lease is the same: a fenced-out run kept journalling it (86 lines on 2026-12-08) and
+        // the run that took over then started halted with nothing wrong.
+        if (typeof event.reason !== 'string' || !isResolvedAtStartup(event.reason)) {
           book.activateKillSwitch(typeof event.reason === 'string' ? event.reason : 'restored breach');
         }
         applied += 1;

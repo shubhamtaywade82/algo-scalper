@@ -53,6 +53,21 @@ describe('restoreDayBook', () => {
     assert.equal(book.snapshot().killSwitchReason, undefined);
   });
 
+  it('does not restore a kill switch caused by a lost trading lease, since a fenced-out run no longer owns that state', () => {
+    const book = new DayBook(Date.parse(T('12:40')), 0);
+    const reason =
+      'NIFTY: broker mismatch (Emxe6ebm51): paper venue could not record a TARGET exit; the position is still open in the database: this run does not hold the trading lease; the write is refused';
+    restoreDayBook(book, [line(T('12:39'), 'book_kill_switch', { reason })], SESSION_DAY);
+    assert.equal(book.snapshot().killSwitchReason, undefined);
+  });
+
+  it('still restores a broker mismatch that is not about the lease', () => {
+    const book = new DayBook(Date.parse(T('12:40')), 0);
+    const reason = 'NIFTY: broker mismatch (Emx1): position quantity differs from the broker';
+    restoreDayBook(book, [line(T('12:39'), 'book_kill_switch', { reason })], SESSION_DAY);
+    assert.equal(book.snapshot().killSwitchReason, reason);
+  });
+
   it('still restores a kill switch from any other halt, such as an unconfirmed entry', () => {
     const book = new DayBook(Date.parse(T('12:40')), 0);
     restoreDayBook(book, [line(T('12:39'), 'book_kill_switch', { reason: 'NIFTY: entry unconfirmed' })], SESSION_DAY);
