@@ -57,5 +57,4 @@ lib/trading_system/algo_trading_system/
 /dump.rdb
 .omc
 # kit: per-run state and evidence stay local; only .ai-kit/project.yml is tracked
-.ai-kit/journal/
-.ai-kit/state/
+.ai-kit
