@@ -7,6 +7,7 @@ module Positions
     module_function
 
     SOURCE = 'agent'
+    LAST_PNL_TTL = 1.day
 
     def enabled?
       TradeIntents::Forwarder.agent_engine?
@@ -87,7 +88,7 @@ module Positions
 
     def open_hash(row, details, snapshot)
       live = live_position(snapshot, row.underlying)
-      pnl = live ? live['unrealized_pnl_inr'].to_f : 0.0
+      pnl = open_pnl(row.position_id, live)
       qty = row.quantity.to_i
       entry = row.average_price.to_f
 
@@ -128,6 +129,17 @@ module Positions
 
     def exit_block(base)
       base[:exit_reason] && { exit_reason: base[:exit_reason], exited_at: base[:exited_at] }
+    end
+
+    # The heartbeat has a 10 s TTL and drops the position when the agent stalls or is halted, while the DB row
+    # stays OPEN. Reporting 0 there blanked the whole portfolio, so show the last pnl seen, flagged ltp_stale.
+    def open_pnl(position_id, live)
+      key = "agent_source:last_pnl:#{position_id}"
+      return Rails.cache.read(key).to_f unless live
+
+      pnl = live['unrealized_pnl_inr'].to_f
+      Rails.cache.write(key, pnl, expires_in: LAST_PNL_TTL)
+      pnl
     end
 
     def live_position(snapshot, underlying)

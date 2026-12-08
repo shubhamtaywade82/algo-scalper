@@ -28,6 +28,16 @@ RSpec.describe Positions::AgentSource do
     expect(result).to include(pnl: 0.0, ltp_stale: true)
   end
 
+  it 'keeps the last live pnl when the heartbeat lapses' do
+    allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+    live = { 'underlyings' => [{ 'underlying' => 'SENSEX', 'position' => { 'unrealized_pnl_inr' => -800 } }] }
+    described_class.open_hash(row, details, live)
+
+    result = described_class.open_hash(row, details, nil)
+
+    expect(result).to include(pnl: -800.0, ltp_stale: true)
+  end
+
   it 'serializes a closed position with its exit reason and time' do
     result = described_class.closed_hash(row, details)
 

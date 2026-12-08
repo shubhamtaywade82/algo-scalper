@@ -113,9 +113,19 @@ module Ai
         return false if suggestion['confidence'].to_f < MIN_CONFIDENCE
         return false unless index_scope_ok?(spec, suggestion)
         return false unless in_bounds?(spec, suggestion['suggested'])
+        return false if unchanged?(spec, suggestion['suggested'])
         return false if @stressed && unsafe_direction?(spec, suggestion['suggested'])
 
         true
+      end
+
+      def unchanged?(spec, suggested_value)
+        current = @current_config.dig(*spec[:current_path])
+        return false if current.nil?
+
+        (Float(suggested_value) - Float(current)).abs < 1e-9
+      rescue ArgumentError, TypeError
+        false
       end
 
       # A per-index suggestion must target THIS agent run's own index — not an unknown index,

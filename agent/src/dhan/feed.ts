@@ -298,17 +298,19 @@ export class DhanFeed {
     }
     this.totalTicks += 1;
     this.lastTickAt = receivedAt;
-    const ltt = dhanEpochSecondsToMs(event.ltt, this.options.istShiftedTimestamps);
+    // Untraded or pre-market option packets carry ltt=0 (epoch 0), which must not poison freshness or trip the one-shot lag warn.
+    const hasExchangeLtt = event.ltt > 0;
+    const ltt = hasExchangeLtt ? dhanEpochSecondsToMs(event.ltt, this.options.istShiftedTimestamps) : receivedAt;
     // A delayed packet must not look fresh, so age runs from the older of receipt and exchange time. A future LTT
     // (wrong convention, reported below) falls back to receipt time.
     this.lastReceived.set(key, Math.min(receivedAt, ltt));
     // A trade cannot happen after it is received. A tick from the future means the LTT convention is wrong, which
     // moves bars and fill times by 5h30m, so it is reported loudly, once.
-    if (ltt > receivedAt + FUTURE_LTT_TOLERANCE_MS && !this.warnedFutureLtt) {
+    if (hasExchangeLtt && ltt > receivedAt + FUTURE_LTT_TOLERANCE_MS && !this.warnedFutureLtt) {
       this.warnedFutureLtt = true;
       this.options.logger?.error('feed LTT is ahead of the clock; check DHAN_FEED_IST_SHIFTED', { aheadMs: ltt - receivedAt });
     }
-    if (receivedAt - ltt > LATE_LTT_WARN_MS && !this.warnedLateLtt) {
+    if (hasExchangeLtt && receivedAt - ltt > LATE_LTT_WARN_MS && !this.warnedLateLtt) {
       this.warnedLateLtt = true;
       this.options.logger?.warn('feed tick exchange time lags receipt; entries refuse stale ticks. Check feed delay or host clock (NTP)', {
         key,

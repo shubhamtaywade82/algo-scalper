@@ -64,4 +64,21 @@ RSpec.describe Ai::DynamicConfig::ContextBuilder do
 
     expect(result[:risk][:circuit_breaker_tripped]).to be true
   end
+
+  it 'reads today\'s realized PnL and consecutive losses from AgentPosition when execution engine is agent' do
+    allow(IndexInstrumentCache.instance).to receive(:get_or_fetch).and_return(nil)
+    allow(TradeIntents::Forwarder).to receive(:agent_engine?).and_return(true)
+    closed_positions = [
+      instance_double(AgentPosition, realized_pnl_inr: -8218.23),
+      instance_double(AgentPosition, realized_pnl_inr: -3811.03),
+      instance_double(AgentPosition, realized_pnl_inr: 1200.0)
+    ]
+    relation = instance_double(ActiveRecord::Relation, order: closed_positions)
+    allow(AgentPosition).to receive(:closed_on).with(Time.zone.today).and_return(relation)
+
+    result = described_class.call(index_key: 'NIFTY')
+
+    expect(result[:risk][:today_realized_pnl_rupees]).to eq(-10_829.26)
+    expect(result[:risk][:recent_consecutive_losses]).to eq(2)
+  end
 end

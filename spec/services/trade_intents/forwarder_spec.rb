@@ -77,11 +77,19 @@ RSpec.describe TradeIntents::Forwarder do
       end
     end
 
-    it 'does not open the other side of an index the agent already holds' do
+    it 'does not open the other side or duplicate the same side of an index the agent already holds' do
       snapshot['underlyings'] = [{ 'underlying' => 'NIFTY', 'state' => 'POSITION_OPEN', 'position' => { 'option_type' => 'CE' } }]
 
       expect(forward(direction: :bearish).blocked_reason).to eq('agent_holds_opposite_side')
-      expect(forward(direction: :bullish)).to be_forwarded
+      expect(forward(direction: :bullish).blocked_reason).to eq('agent_holds_same_side')
+    end
+
+    it 'does not forward an underlying that is not traded by the agent' do
+      banknifty_cfg = { key: 'BANKNIFTY', segment: 'IDX_I', sid: '25' }
+      result = described_class.forward(index_cfg: banknifty_cfg, direction: :bullish, signal: signal)
+
+      expect(result.blocked_reason).to eq('agent_unsupported_underlying')
+      expect(TradeIntent.count).to eq(0)
     end
   end
 

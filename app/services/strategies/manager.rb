@@ -33,6 +33,7 @@ module Strategies
     def start
       return if @running
 
+      close_stale_runs!
       @running = true
       @control_thread = Thread.new { control_loop }
       subscribe_to_events
@@ -90,6 +91,15 @@ module Strategies
     end
 
     private
+
+    def close_stale_runs!
+      Strategies::Run.where(stopped_at: nil).update_all( # rubocop:disable Rails/SkipsModelValidations
+        stopped_at: Time.current,
+        stop_reason: "unclean_shutdown"
+      )
+    rescue StandardError => e
+      Rails.logger.warn("[Strategies::Manager] close_stale_runs! failed: #{e.class} - #{e.message}")
+    end
 
     def refresh_strategy_registry
       Strategies::Discovery.sync!
@@ -328,11 +338,10 @@ module Strategies
 
       index_cfg = IndexConfigLoader.load_indices.find { |c| c[:key].to_s.upcase == instrument_key.to_s.upcase }
       return record.update!(outcome: "blocked_by_guard", reason: "no_index_cfg") unless index_cfg
+      # Same rule as Signal::Scheduler; without it the runners bought or forwarded a 21-day BANKNIFTY monthly.
+      return record.update!(outcome: "blocked_by_guard", reason: "expiry_beyond_entry_window") if ::Signal::ExpiryGate.beyond_entry_window?(index_cfg)
       # Forwarded before strike selection: the agent picks its own contract, so the chain call would be wasted.
       return forward_to_agent(record, index_cfg, action) if TradeIntents::Forwarder.agent_engine?
-
-      # Same rule as Signal::Scheduler; without it the runners bought a 21-day BANKNIFTY monthly.
-      return record.update!(outcome: "blocked_by_guard", reason: "expiry_beyond_entry_window") if ::Signal::ExpiryGate.beyond_entry_window?(index_cfg)
 
       direction = DIRECTION_BY_ACTION.fetch(action)
       picks = Options::ChainAnalyzer.pick_strikes(index_cfg: index_cfg, direction: direction)

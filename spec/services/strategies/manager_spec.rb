@@ -21,6 +21,18 @@ RSpec.describe Strategies::Manager do
       manager.stop
       expect(manager.healthy?).to be false
     end
+
+    it 'closes stale unstopped runs from previous sessions on start' do
+      strategy = create(:strategy_record, slug: 'stale_run_test', status: 'draft', desired_status: 'stopped')
+      version = create(:strategy_version, strategy_record: strategy, version: 1, file_path: 'tmp/stale.rb',
+                                          checksum: 'abc', manifest: { 'class_name' => 'StaleRunTest' })
+      stale_run = strategy.runs.create!(strategy_version: version, started_at: 1.day.ago, stopped_at: nil)
+
+      manager.start
+
+      expect(stale_run.reload.stopped_at).not_to be_nil
+      expect(stale_run.stop_reason).to eq('unclean_shutdown')
+    end
   end
 
   describe '#runner_status' do
@@ -144,6 +156,15 @@ RSpec.describe Strategies::Manager do
       )
       expect(record.reload).to have_attributes(outcome: 'forwarded', reason: 'st_flip')
       expect(record.metadata['entry_result_reason']).to eq('forwarded_to_agent:abc')
+    end
+
+    it 'blocks via expiry_beyond_entry_window before forwarding when expiry is beyond the window' do
+      allow(Signal::ExpiryGate).to receive(:beyond_entry_window?).and_return(true)
+
+      manager.send(:attempt_entry, record, 'NIFTY', 'buy_put')
+
+      expect(TradeIntents::Forwarder).not_to have_received(:forward)
+      expect(record.reload).to have_attributes(outcome: 'blocked_by_guard', reason: 'expiry_beyond_entry_window')
     end
   end
 end

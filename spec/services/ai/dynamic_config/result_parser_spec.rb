@@ -58,6 +58,13 @@ RSpec.describe Ai::DynamicConfig::ResultParser do
     expect(result[:parameter_changes]).to be_empty
   end
 
+  it 'rejects a no-op suggestion whose suggested value already equals current_config' do
+    result = call([suggestion('suggested' => 0.18)], current_config: { capital_alloc_pct: 0.18 })
+
+    expect(result[:parameter_changes]).to be_empty
+    expect(result[:proposed_patch]).to eq({})
+  end
+
   it 'rejects a per-index parameter with an unrecognized index_key' do
     result = call([suggestion('index_key' => 'GOLD')])
 

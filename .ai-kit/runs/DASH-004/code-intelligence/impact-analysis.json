@@ -1,0 +1,66 @@
+{
+  "provenance": {
+    "repository": "fab9965a67c3",
+    "revision": "34450da1+dirty.da5c3225",
+    "dirty": true,
+    "dirtyHash": "da5c3225",
+    "generatedAt": "2026-12-08T07:49:26.833Z",
+    "stale": false,
+    "sources": [
+      "rails-flow-explorer"
+    ]
+  },
+  "changedFiles": [
+    ".ai-kit/project.yml",
+    "agent/src/dhan/feed.ts",
+    "agent/tests/dhanAdapters.test.ts",
+    "app/services/ai/dynamic_config/context_builder.rb",
+    "app/services/ai/dynamic_config/prompt_builder.rb",
+    "app/services/ai/dynamic_config/result_parser.rb",
+    "app/services/options/chain_watch_service.rb",
+    "app/services/positions/agent_source.rb",
+    "app/services/strategies/manager.rb",
+    "app/services/trade_intents/forwarder.rb",
+    "docs/plans/BUG-002/plan.json",
+    "docs/specifications/features/BUG-002/SPEC.md",
+    "spec/services/ai/dynamic_config/context_builder_spec.rb",
+    "spec/services/ai/dynamic_config/result_parser_spec.rb",
+    "spec/services/options/chain_watch_service_spec.rb",
+    "spec/services/positions/agent_source_spec.rb",
+    "spec/services/strategies/manager_spec.rb",
+    "spec/services/trade_intents/forwarder_spec.rb",
+    ".ai-kit/runs/DASH-004/code-intelligence/impact-analysis.json"
+  ],
+  "matchedSymbols": [],
+  "invocationCallers": {
+    "direct": [],
+    "transitive": []
+  },
+  "dataDependencies": [],
+  "relatedTests": [],
+  "unverifiedRisks": [
+    "Dynamic dispatch (public_send / send / metaprogramming) cannot be verified by static extraction alone.",
+    "Runtime-only conditional callbacks and observed execution order require test or runtime trace verification.",
+    "Callers are inferred from static analysis and may be incomplete: references the analysis did not resolve are absent, so an empty list is not proof that nothing depends on this symbol.",
+    "This is static source analysis, not a runtime trace.",
+    "Accessor-only dependencies, such as an object reached through an association, are not verified.",
+    "Dynamic dispatch and computed constant names are not resolved.",
+    "Concern, callback and mixin relationships are not verified by this scan.",
+    "Transitive callers come from the provider graph and are not verified against source."
+  ],
+  "textualReferences": [],
+  "callerVerification": {
+    "status": "skipped",
+    "reason": "no changed symbol is a Ruby constant",
+    "confirmed": 0,
+    "unverified": 0,
+    "addedFromSource": 0,
+    "limitations": [
+      "This is static source analysis, not a runtime trace.",
+      "Accessor-only dependencies, such as an object reached through an association, are not verified.",
+      "Dynamic dispatch and computed constant names are not resolved.",
+      "Concern, callback and mixin relationships are not verified by this scan.",
+      "Transitive callers come from the provider graph and are not verified against source."
+    ]
+  }
+}

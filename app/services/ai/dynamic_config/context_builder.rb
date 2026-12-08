@@ -86,17 +86,26 @@ module Ai
       end
 
       def risk_snapshot
-        exited_today = PositionTracker.exited.where(exited_at: Time.current.beginning_of_day..).order(exited_at: :desc)
+        pnls = recent_exit_pnls
         {
           circuit_breaker_tripped: Risk::CircuitBreaker.instance.tripped?,
-          today_realized_pnl_rupees: exited_today.sum { |t| t.last_pnl_rupees.to_f }.round(2),
-          recent_consecutive_losses: exited_today.first(5).map { |t| t.last_pnl_rupees.to_f }.take_while(&:negative?).size
+          today_realized_pnl_rupees: pnls.sum.round(2),
+          recent_consecutive_losses: pnls.first(5).take_while(&:negative?).size
         }
       rescue StandardError => e
         Rails.logger.warn("[Ai::DynamicConfig::ContextBuilder] risk_snapshot failed: #{e.message}")
         # Fail closed: an unknown risk state must read as stressed, not safe — this only
         # feeds DynamicConfigAgent's stress gate, never a live trading decision directly.
         { circuit_breaker_tripped: true, today_realized_pnl_rupees: 0.0, recent_consecutive_losses: 0 }
+      end
+
+      def recent_exit_pnls
+        if TradeIntents::Forwarder.agent_engine?
+          AgentPosition.closed_on(Time.zone.today).order(closed_at: :desc).map { |p| p.realized_pnl_inr.to_f }
+        else
+          PositionTracker.exited.where(exited_at: Time.current.beginning_of_day..).order(exited_at: :desc)
+                         .map { |t| t.last_pnl_rupees.to_f }
+        end
       end
 
       def current_config_slice

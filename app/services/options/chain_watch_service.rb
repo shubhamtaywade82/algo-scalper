@@ -5,6 +5,7 @@ module Options
     STRIKE_WINDOW = 5
     POLL_INTERVAL_SECONDS = 4
     BROADCAST_INTERVAL_SECONDS = 1
+    ATM_HYSTERESIS_RATIO = 0.75
 
     # Ordinal used to stagger each index's REST chain-poll phase so all three
     # ChainWatchService instances don't hit Dhan's option-chain endpoint in
@@ -25,6 +26,7 @@ module Options
       @chain_context_publisher = chain_context_publisher || Options::ChainContextPublisher.new(index_key: @index_key)
       @snapshot = { index_key: @index_key, spot: nil, atm_strike: nil, expiry: nil, legs: [], chain_stale: true, updated_at: nil }
       @subscribed_legs = []
+      @sticky_atm = nil
     end
 
     def running?
@@ -48,6 +50,7 @@ module Options
       @thread&.kill
       @thread&.join(1)
       @thread = nil
+      @sticky_atm = nil
       unsubscribe_current_legs!
     end
 
@@ -57,9 +60,9 @@ module Options
     alias start start!
     alias stop stop!
 
-    def resolve_atm_legs(spot:, expiry:)
+    def resolve_atm_legs(spot:, expiry:, atm: nil)
       increment = strike_increment_for(spot)
-      atm = (spot / increment).round * increment
+      atm ||= (spot / increment).round * increment
       strikes = (-STRIKE_WINDOW..STRIKE_WINDOW).map { |offset| atm + (offset * increment) }.select(&:positive?)
 
       Instrument.options
@@ -87,7 +90,7 @@ module Options
           expiry = analyzer.find_nearest_expiry
 
           if spot&.positive? && expiry
-            legs = resolve_atm_legs(spot: spot, expiry: Date.parse(expiry))
+            legs = resolve_atm_legs(spot: spot, expiry: Date.parse(expiry), atm: sticky_atm(spot))
             resubscribe_legs!(legs)
 
             chain_stale = false
@@ -173,6 +176,15 @@ module Options
       keys.each do |key|
         Live::MarketFeedHub.instance.unsubscribe(segment: key[:segment], security_id: key[:security_id])
       end
+    end
+
+    def sticky_atm(spot)
+      increment = strike_increment_for(spot)
+      rounded = (spot / increment).round * increment
+      return @sticky_atm = rounded if @sticky_atm.nil?
+      return @sticky_atm if (spot - @sticky_atm).abs < (increment * ATM_HYSTERESIS_RATIO)
+
+      @sticky_atm = rounded
     end
 
     def initial_last_poll_at

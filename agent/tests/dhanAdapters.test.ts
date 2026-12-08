@@ -316,6 +316,29 @@ describe('feed', () => {
     assert.match(errors[0] ?? '', /DHAN_FEED_IST_SHIFTED/);
   });
 
+  it('treats ltt <= 0 as missing exchange trade time without poisoning ageMs or tripping late-LTT warn', async () => {
+    const listeners = new Map<string, (...args: unknown[]) => void>();
+    const warns: string[] = [];
+    const nowMs = 1_796_613_399_323;
+    const logger = { info: () => undefined, warn: (message: string) => warns.push(message), error: () => undefined, debug: () => undefined };
+    const ticks: { ltt: number }[] = [];
+    const feed = new DhanFeed(mockFeedClient(listeners) as never, { istShiftedTimestamps: false, now: () => nowMs, logger: logger as never });
+    feed.onTick((tick) => ticks.push(tick));
+    await feed.start();
+    feed.subscribe([{ exchangeSegment: 'NSE_FNO', securityId: '42750' }]);
+    const handler = listeners.get('tick') as ((v: unknown) => void) | undefined;
+
+    handler?.({ type: 'quote', exchangeSegment: 'NSE_FNO', securityId: '42750', ltp: 193.1, ltt: 0 });
+    assert.equal(ticks[0]?.ltt, nowMs);
+    assert.equal(feed.ageMs({ exchangeSegment: 'NSE_FNO', securityId: '42750' }, nowMs + 150), 150);
+    assert.deepEqual(warns, []);
+
+    // Subsequent genuinely late positive ltt still triggers the one-shot warning
+    handler?.({ type: 'quote', exchangeSegment: 'NSE_FNO', securityId: '42750', ltp: 193.5, ltt: nowMs / 1000 - 30 });
+    assert.equal(warns.length, 1);
+    assert.match(warns[0] ?? '', /exchange time lags receipt/);
+  });
+
   it('parses Dhan Response Code 1 index packet from binary buffer', () => {
     const buf = Buffer.alloc(16);
     buf.writeUInt8(1, 0);

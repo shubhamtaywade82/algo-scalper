@@ -58,6 +58,7 @@ module Ai
           You MUST:
             - Only propose parameters from the ALLOWED PARAMETERS list, using the exact name
             - Set "index_key" to "#{@index_key}" for a per-index parameter, or "" for a global one
+            - Propose a parameter ONLY when "suggested" differs from its value in current_config; return [] when no change is needed
             - Include a confidence score (0.0-1.0); use a low score if the signal is weak
             - Leave a parameter out entirely rather than guess when data is missing
 
@@ -87,11 +88,11 @@ module Ai
             "market_assessment": { "regime": "choppy", "iv_environment": "high" },
             "parameter_changes": [
               {
-                "parameter": "capital_alloc_pct",
+                "parameter": "cooldown_sec",
                 "index_key": "#{@index_key}",
-                "current": 0.25,
-                "suggested": 0.18,
-                "reason": "Choppy regime plus high IV increases theta bleed risk — reduce size",
+                "current": 180,
+                "suggested": 300,
+                "reason": "Example only: widen cooldown when regime is choppy — use live values from current_config",
                 "confidence": 0.8
               }
             ]

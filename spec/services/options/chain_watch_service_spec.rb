@@ -269,4 +269,17 @@ RSpec.describe Options::ChainWatchService do
       expect(result).to eq([{ segment: 'NSE_FNO', security_id: '24800CE' }])
     end
   end
+
+  describe '#sticky_atm hysteresis' do
+    it 'holds the current ATM strike across midpoints until spot moves 0.75 increments away' do
+      service = described_class.new(index_key: 'NIFTY')
+
+      expect(service.send(:sticky_atm, 25_720.0)).to eq(25_700)
+      expect(service.send(:sticky_atm, 25_726.0)).to eq(25_700)
+      expect(service.send(:sticky_atm, 25_737.0)).to eq(25_700)
+      expect(service.send(:sticky_atm, 25_738.0)).to eq(25_750)
+      expect(service.send(:sticky_atm, 25_724.0)).to eq(25_750)
+      expect(service.send(:sticky_atm, 25_712.0)).to eq(25_700)
+    end
+  end
 end

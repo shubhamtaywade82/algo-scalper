@@ -16,6 +16,7 @@ module TradeIntents
     # The agent refuses entries once its spot feed is older than its own FEED_STALE_MS (5 s by default).
     AGENT_FEED_STALE_MS = 10_000
     OPPOSITE_OPTION_TYPE = { 'BULLISH' => 'PE', 'BEARISH' => 'CE' }.freeze
+    SAME_OPTION_TYPE = { 'BULLISH' => 'CE', 'BEARISH' => 'PE' }.freeze
     DIRECTIONS = { 'bullish' => 'BULLISH', 'long' => 'BULLISH', 'bearish' => 'BEARISH', 'short' => 'BEARISH' }.freeze
 
     Result = Data.define(:intent, :blocked_reason) do
@@ -56,8 +57,8 @@ module TradeIntents
           guard_failure(index_cfg, strategy)
       end
 
-      # Signals the agent would refuse anyway are not sent: it is offline, halted, without live ticks, outside its entry window, or
-      # already holds the other side (two strategies disagreeing must not buy a CE and a PE on one index).
+      # Signals the agent would refuse anyway are not sent: it is offline, halted, without live ticks, outside its entry window,
+      # does not trade the underlying, or already holds a position on that index (opposite or same side).
       def agent_refusal(underlying, intent_direction)
         snapshot = AgentSnapshot.read
         age_ms = snapshot && AgentSnapshot.age_ms(snapshot)
@@ -65,8 +66,17 @@ module TradeIntents
         return "agent_kill_switch:#{snapshot.dig('kill_switch', 'reason')}" if snapshot.dig('kill_switch', 'engaged')
         return 'agent_feed_stale' unless snapshot['feed_age_ms'] && snapshot['feed_age_ms'] < AGENT_FEED_STALE_MS
         return 'outside_agent_entry_window' unless inside_entry_window?(snapshot['entry_window'])
+        return 'agent_unsupported_underlying' unless supported_underlying?(snapshot, underlying)
+        return 'agent_holds_opposite_side' if holds_side?(snapshot, underlying, OPPOSITE_OPTION_TYPE.fetch(intent_direction))
 
-        'agent_holds_opposite_side' if holds_side?(snapshot, underlying, OPPOSITE_OPTION_TYPE.fetch(intent_direction))
+        'agent_holds_same_side' if holds_side?(snapshot, underlying, SAME_OPTION_TYPE.fetch(intent_direction))
+      end
+
+      def supported_underlying?(snapshot, underlying)
+        underlyings = Array(snapshot['underlyings'])
+        return true if underlyings.empty?
+
+        underlyings.any? { |entry| entry['underlying'] == underlying }
       end
 
       def inside_entry_window?(window)

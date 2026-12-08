@@ -8,3 +8,5 @@ commands:
     - ['npm', '--prefix', 'dashboard', 'test']
     - ['bundle', 'exec', 'rspec', 'spec/smoke']
     - ['npm', '--prefix', 'agent', 'test']
+codeIntelligence:
+  provider: rails-flow-explorer

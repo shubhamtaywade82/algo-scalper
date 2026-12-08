@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "featureId": "BUG-002",
+  "title": "Fix Session Runtime Bugs Across Intent Forwarding, Feed LTT, Dynamic Config, Strategy Runs, and Chain Watch",
+  "tasks": [
+    {
+      "id": "TASK-001",
+      "title": "Filter unsupported underlyings, same-side holdings, and far expiries before forwarding intents",
+      "description": "Reject unsupported underlyings and same-side open positions in TradeIntents::Forwarder#agent_refusal, and enforce Signal::ExpiryGate.beyond_entry_window? before forward_to_agent in Strategies::Manager#attempt_entry.",
+      "acceptanceCriteria": ["ACC-001"],
+      "likelyFiles": [
+        "app/services/trade_intents/forwarder.rb",
+        "app/services/strategies/manager.rb",
+        "spec/services/trade_intents/forwarder_spec.rb",
+        "spec/services/strategies/manager_spec.rb"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "dependencies": [],
+      "verification": {
+        "command": ["bundle", "exec", "rspec", "spec/services/trade_intents/forwarder_spec.rb", "spec/services/strategies/manager_spec.rb"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-002",
+      "title": "Close stale unstopped Strategies::Run records on manager start",
+      "description": "Mark any Strategies::Run with stopped_at: nil as stopped with stop_reason 'unclean_shutdown' inside Strategies::Manager#start before spawning new runners.",
+      "acceptanceCriteria": ["ACC-002"],
+      "likelyFiles": [
+        "app/services/strategies/manager.rb",
+        "spec/services/strategies/manager_spec.rb"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "dependencies": ["TASK-001"],
+      "verification": {
+        "command": ["bundle", "exec", "rspec", "spec/services/strategies/manager_spec.rb"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-003",
+      "title": "Ignore zero or negative exchange LTT in DhanFeed handlePacket",
+      "description": "Fallback to receivedAt when event.ltt <= 0 in agent/src/dhan/feed.ts so pre-market or untraded packets do not poison lastReceived or trip the one-shot late-LTT warning.",
+      "acceptanceCriteria": ["ACC-003"],
+      "likelyFiles": [
+        "agent/src/dhan/feed.ts",
+        "agent/tests/dhanAdapters.test.ts"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "dependencies": [],
+      "verification": {
+        "command": ["npm", "--prefix", "agent", "test"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-004",
+      "title": "Read AgentPosition PnL in DynamicConfig risk snapshot and reject no-op patches",
+      "description": "Use AgentPosition.closed_on(Time.zone.today) in Ai::DynamicConfig::ContextBuilder#risk_snapshot when agent_engine? is true, filter out no-op suggestions in ResultParser, and decouple PromptBuilder example from live config values.",
+      "acceptanceCriteria": ["ACC-004"],
+      "likelyFiles": [
+        "app/services/ai/dynamic_config/context_builder.rb",
+        "app/services/ai/dynamic_config/result_parser.rb",
+        "app/services/ai/dynamic_config/prompt_builder.rb",
+        "spec/services/ai/dynamic_config/context_builder_spec.rb",
+        "spec/services/ai/dynamic_config/result_parser_spec.rb"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "dependencies": [],
+      "verification": {
+        "command": ["bundle", "exec", "rspec", "spec/services/ai/dynamic_config/", "spec/services/ai/agents/dynamic_config_agent_spec.rb"],
+        "expectedStatus": "passed"
+      }
+    },
+    {
+      "id": "TASK-005",
+      "title": "Add ATM strike hysteresis to Options::ChainWatchService",
+      "description": "Track @sticky_atm in Options::ChainWatchService and shift only when spot moves >= 0.75 * strike_increment away from @sticky_atm, passing atm: to resolve_atm_legs.",
+      "acceptanceCriteria": ["ACC-005"],
+      "likelyFiles": [
+        "app/services/options/chain_watch_service.rb",
+        "spec/services/options/chain_watch_service_spec.rb"
+      ],
+      "estimatedScope": "s",
+      "risk": "low",
+      "dependencies": [],
+      "verification": {
+        "command": ["bundle", "exec", "rspec", "spec/services/options/chain_watch_service_spec.rb"],
+        "expectedStatus": "passed"
+      }
+    }
+  ],
+  "edges": [
+    { "from": "TASK-001", "to": "TASK-002", "reason": "Both tasks modify Strategies::Manager and its spec sequentially" }
+  ],
+  "verticalSlices": [
+    ["TASK-001"],
+    ["TASK-002"],
+    ["TASK-003"],
+    ["TASK-004"],
+    ["TASK-005"]
+  ]
+}
