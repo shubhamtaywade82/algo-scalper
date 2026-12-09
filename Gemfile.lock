@@ -1,6 +1,6 @@
 GIT
   remote: https://github.com/shubhamtaywade82/railsforge.git
-  revision: 93976d5d49d5b54eb28c5a5816755920676cf180
+  revision: 1c483915fafc4dd6c90b9f41ed3326cff608d71e
   glob: ruby-lsp-addon/*.gemspec
   specs:
     railsforge-ruby-lsp (0.2.0)
